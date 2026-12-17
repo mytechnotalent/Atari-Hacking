@@ -1,0 +1,36 @@
+SimpleInvaders.bin - recovered data map
+ROM base $F000, file offset = address - $F000
+=============================================================
+
+$F6FC-$F737  Digits          60 bytes  ten 6-byte digit records
+$F738-$F741  Times6          10 bytes  digit * 6 lookup
+$F742-$F751  Rev4            16 bytes  4-bit reversal table
+$F752-$F759  LivesBars        8 bytes  four (pattern, color) HUD pairs
+$F75A-$F762  BlankSprite      9 bytes  eight zero rows + color $00
+$F763-$F76B  PlayerShip       9 bytes  eight gfx rows + color $1E
+$F76C-$F774  PlayerBlast1     9 bytes  eight gfx rows + color $0E
+$F775-$F77D  PlayerBlast2     9 bytes  eight gfx rows + color $46
+$F77E-$F781  EnemyDXTable     4 bytes  $FF, $00, $01, $00
+$F782-$FA75  EnemyShip0-83  756 bytes  84 records of 9 bytes each
+$FA76-$FA7E  EnemyBlast1      9 bytes  eight gfx rows + color $0E
+$FA7F-$FA87  EnemyBlast2      9 bytes  eight gfx rows + color $46
+$FA88        LevelPtrLo       1 byte   $00
+$FA89        LevelPtrHi       1 byte   $FB
+$FA8A-$FAFF  alignment pad  118 bytes  zero fill before PlayfieldData
+$FB00-$FB15  PlayfieldData   22 bytes  header + four bands + terminator
+$FB16-$FFFB  free ROM      1254 bytes  $FF fill in the shipped ROM
+$FFFC-$FFFD  reset vector     2 bytes  $F000 (Start)
+$FFFE-$FFFF  reset vector     2 bytes  $F000 (Start)
+
+Enemy record color byte (record + 8):
+  type 0..83 cycles through 12 hues (0, 2..12) and 7 luminances
+  (2, 4, 6, 8, 10, 12, 14): 84 distinct even color bytes from $02 to $CE.
+  Example: type 0 = $02, type 6 = $0E, type 7 = $22, type 83 = $CE.
+
+PlayfieldData format at $FB00:
+  $FB00        background color (COLUBK)
+  $FB01-$FB05  73 rows: PF0=00 PF1=00 PF2=00 COLUPF=00
+  $FB06-$FB0A   2 rows: PF0=00 PF1=18 PF2=24 COLUPF=32
+  $FB0B-$FB0F   2 rows: PF0=F0 PF1=FF PF2=FF COLUPF=C8
+  $FB10-$FB14   4 rows: PF0=F0 PF1=FF PF2=FF COLUPF=00
+  $FB15        terminator $00

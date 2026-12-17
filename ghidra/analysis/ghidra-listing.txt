@@ -1,0 +1,970 @@
+SimpleInvaders.bin - recovered Ghidra listing
+ROM base $F000, 4096 bytes
+=============================================================
+
+F000  78          SEI
+F001  d8          CLD
+F002  ab 00       LXA #$00          ; undocumented, not in stock 6502.slaspec
+F004  a8          TAY
+F005  ca          DEX
+F006  9a          TXS
+F007  48          PHA
+F008  d0 fb       BNE 0xf005
+F00A  20 1e f0    JSR Initialize
+F00D  a9 01       LDA #0x1
+F00F  85 eb       STA GameState
+F011  85 ec       STA ReleaseLock
+F013  a9 ff       LDA #0xff
+F015  85 dc       STA EnemyY
+F017  a9 00       LDA #0x0
+F019  85 de       STA EnemyCount
+F01B  4c cf f0    JMP NextFrame
+F01E  a9 00       LDA #0x0
+F020  85 80       STA Score
+F022  85 81       STA ScoreHi
+F024  85 ed       STA Level
+F026  85 eb       STA GameState
+F028  85 ec       STA ReleaseLock
+F02A  85 e5       STA EnemyExpl
+F02C  85 d7       STA JetExpl
+F02E  85 d8       STA Respawn
+F030  85 f1       STA SoundTimer
+F032  85 f2       STA SoundTimer1
+F034  85 f3       STA EnemyExpl1
+F036  85 f4       STA Sound1Freq
+F038  85 ef       STA GameOverTimer
+F03A  a9 03       LDA #0x3
+F03C  85 82       STA Lives
+F03E  a9 03       LDA #0x3
+F040  85 de       STA EnemyCount
+F042  a9 4c       LDA #0x4c
+F044  85 d3       STA PlayerX
+F046  a9 4c       LDA #0x4c
+F048  85 db       STA EnemyX
+F04A  a9 ff       LDA #0xff
+F04C  85 da       STA ShotY
+F04E  85 e7       STA BombY
+F050  a9 3c       LDA #0x3c
+F052  85 e8       STA BombTimer
+F054  a5 ea       LDA Random
+F056  d0 04       BNE Initialize_SeedDone
+F058  a9 d4       LDA #0xd4
+F05A  85 ea       STA Random
+F05C  a9 00       LDA #0x0
+F05E  85 19       STA AUDV0
+F060  85 1a       STA AUDV1
+F062  85 1b       STA GRP0
+F064  85 1c       STA GRP1
+F066  85 1d       STA ENAM0
+F068  85 1e       STA ENAM1
+F06A  85 0d       STA PF0
+F06C  85 0e       STA PF1
+F06E  85 0f       STA PF2
+F070  20 8d f0    JSR BuildPlayfield
+F073  a5 af       LDA BandLen
+F075  85 ae       STA RowsToBand
+F077  20 0f f2    JSR PrepareHud
+F07A  20 71 f1    JSR SelectSprites
+F07D  20 d4 f4    JSR SpawnEnemy
+F080  a9 00       LDA #0x0
+F082  85 a7       STA Row
+F084  85 cf       STA CurGRP0
+F086  85 d0       STA CurGRP1
+F088  85 d1       STA CurENAM0
+F08A  85 d2       STA CurENAM1
+F08C  60          RTS
+F08D  a6 ed       LDX Level
+F08F  bd 88 fa    LDA LevelPtrLo,X
+F092  85 cd       STA PfPtr
+F094  bd 89 fa    LDA LevelPtrHi,X
+F097  85 ce       STA 0x00ce
+F099  a0 00       LDY #0x0
+F09B  b1 cd       LDA (PfPtr),Y
+F09D  85 ee       STA BackgroundColor
+F09F  c8          INY
+F0A0  a2 00       LDX #0x0
+F0A2  b1 cd       LDA (PfPtr),Y
+F0A4  f0 1c       BEQ BuildPlayfield_Done
+F0A6  95 af       STA BandLen,X
+F0A8  c8          INY
+F0A9  b1 cd       LDA (PfPtr),Y
+F0AB  95 b5       STA BandPF0,X
+F0AD  c8          INY
+F0AE  b1 cd       LDA (PfPtr),Y
+F0B0  95 bb       STA BandPF1,X
+F0B2  c8          INY
+F0B3  b1 cd       LDA (PfPtr),Y
+F0B5  95 c1       STA BandPF2,X
+F0B7  c8          INY
+F0B8  b1 cd       LDA (PfPtr),Y
+F0BA  95 c7       STA BandCPF,X
+F0BC  c8          INY
+F0BD  e8          INX
+F0BE  e0 06       CPX #0x6
+F0C0  90 e0       BCC BuildPlayfield_Loop
+F0C2  a9 00       LDA #0x0
+F0C4  95 af       STA BandLen,X
+F0C6  95 b5       STA BandPF0,X
+F0C8  95 bb       STA BandPF1,X
+F0CA  95 c1       STA BandPF2,X
+F0CC  95 c7       STA BandCPF,X
+F0CE  60          RTS
+F0CF  4e 82 02    LSR SWCHB
+F0D2  b0 03       BCS NextFrame_Run
+F0D4  4c 00 f0    JMP Start
+F0D7  a9 0e       LDA #0xe
+F0D9  85 02       STA WSYNC
+F0DB  85 00       STA VSYNC
+F0DD  4a          LSR A
+F0DE  d0 f9       BNE 0xf0d9
+F0E0  a9 02       LDA #0x2
+F0E2  85 01       STA VBLANK
+F0E4  a9 2b       LDA #0x2b
+F0E6  85 02       STA WSYNC
+F0E8  8d 96 02    STA TIM64T
+F0EB  20 14 f1    JSR VerticalBlank
+F0EE  ad 84 02    LDA INTIM
+F0F1  d0 fb       BNE 0xf0ee
+F0F3  85 02       STA WSYNC
+F0F5  a9 00       LDA #0x0
+F0F7  85 01       STA VBLANK
+F0F9  20 00 f3    JSR VisibleFrame
+F0FC  a9 02       LDA #0x2
+F0FE  85 01       STA VBLANK
+F100  a9 22       LDA #0x22
+F102  85 02       STA WSYNC
+F104  8d 96 02    STA TIM64T
+F107  20 03 f4    JSR UpdateGame
+F10A  ad 84 02    LDA INTIM
+F10D  d0 fb       BNE 0xf10a
+F10F  85 02       STA WSYNC
+F111  4c cf f0    JMP NextFrame
+F114  a9 00       LDA #0x0
+F116  85 0d       STA PF0
+F118  85 0e       STA PF1
+F11A  85 0f       STA PF2
+F11C  85 1b       STA GRP0
+F11E  85 1c       STA GRP1
+F120  85 1d       STA ENAM0
+F122  85 1e       STA ENAM1
+F124  85 0a       STA CTRLPF
+F126  a9 10       LDA #0x10
+F128  85 04       STA NUSIZ0
+F12A  85 05       STA NUSIZ1
+F12C  20 71 f1    JSR SelectSprites
+F12F  a5 d4       LDA PlayerColor
+F131  85 06       STA COLUP0
+F133  a5 e2       LDA EnemyColor
+F135  85 07       STA COLUP1
+F137  20 0f f2    JSR PrepareHud
+F13A  a5 d3       LDA PlayerX
+F13C  a0 00       LDY #0x0
+F13E  20 8b f2    JSR SetObjectXPos
+F141  a5 db       LDA EnemyX
+F143  a0 01       LDY #0x1
+F145  20 8b f2    JSR SetObjectXPos
+F148  a5 d9       LDA ShotX
+F14A  a0 02       LDY #0x2
+F14C  20 8b f2    JSR SetObjectXPos
+F14F  a5 e6       LDA BombX
+F151  a0 03       LDY #0x3
+F153  20 8b f2    JSR SetObjectXPos
+F156  85 02       STA WSYNC
+F158  85 2a       STA HMOVE
+F15A  a2 00       LDX #0x0
+F15C  b5 b5       LDA BandPF0,X
+F15E  85 0d       STA PF0
+F160  b5 bb       LDA BandPF1,X
+F162  85 0e       STA PF1
+F164  b5 c1       LDA BandPF2,X
+F166  85 0f       STA PF2
+F168  b5 c7       LDA BandCPF,X
+F16A  85 08       STA COLUPF
+F16C  a5 ee       LDA BackgroundColor
+F16E  85 09       STA COLUBK
+F170  60          RTS
+F171  a5 d7       LDA JetExpl
+F173  f0 1a       BEQ SelectSprites_PlayerNormal
+F175  29 04       AND #0x4
+F177  d0 0b       BNE SelectSprites_PlayerBlast2
+F179  a9 6c       LDA #0x6c
+F17B  85 d5       STA PlayerGfxPtr
+F17D  a9 f7       LDA #0xf7
+F17F  85 d6       STA 0x00d6
+F181  4c a8 f1    JMP SelectSprites_PlayerColor
+F184  a9 75       LDA #0x75
+F186  85 d5       STA PlayerGfxPtr
+F188  a9 f7       LDA #0xf7
+F18A  85 d6       STA 0x00d6
+F18C  4c a8 f1    JMP SelectSprites_PlayerColor
+F18F  a5 eb       LDA GameState
+F191  05 d8       ORA Respawn
+F193  f0 0b       BEQ SelectSprites_PlayerShow
+F195  a9 5a       LDA #0x5a
+F197  85 d5       STA PlayerGfxPtr
+F199  a9 f7       LDA #0xf7
+F19B  85 d6       STA 0x00d6
+F19D  4c a8 f1    JMP SelectSprites_PlayerColor
+F1A0  a9 63       LDA #0x63
+F1A2  85 d5       STA PlayerGfxPtr
+F1A4  a9 f7       LDA #0xf7
+F1A6  85 d6       STA 0x00d6
+F1A8  a0 08       LDY #0x8
+F1AA  b1 d5       LDA (PlayerGfxPtr),Y
+F1AC  85 d4       STA PlayerColor
+F1AE  a5 dc       LDA EnemyY
+F1B0  c9 ff       CMP #0xff
+F1B2  d0 0b       BNE SelectSprites_EnemyVisible
+F1B4  a9 5a       LDA #0x5a
+F1B6  85 e3       STA EnemyGfxPtr
+F1B8  a9 f7       LDA #0xf7
+F1BA  85 e4       STA 0x00e4
+F1BC  4c 08 f2    JMP SelectSprites_EnemyColor
+F1BF  a5 e5       LDA EnemyExpl
+F1C1  f0 1a       BEQ SelectSprites_EnemyNormal
+F1C3  29 04       AND #0x4
+F1C5  d0 0b       BNE SelectSprites_EnemyBlast2
+F1C7  a9 76       LDA #0x76
+F1C9  85 e3       STA EnemyGfxPtr
+F1CB  a9 fa       LDA #0xfa
+F1CD  85 e4       STA 0x00e4
+F1CF  4c 08 f2    JMP SelectSprites_EnemyColor
+F1D2  a9 7f       LDA #0x7f
+F1D4  85 e3       STA EnemyGfxPtr
+F1D6  a9 fa       LDA #0xfa
+F1D8  85 e4       STA 0x00e4
+F1DA  4c 08 f2    JMP SelectSprites_EnemyColor
+F1DD  a9 00       LDA #0x0
+F1DF  85 e4       STA 0x00e4
+F1E1  a5 e0       LDA EnemyType
+F1E3  0a          ASL A
+F1E4  26 e4       ROL 0x00e4
+F1E6  0a          ASL A
+F1E7  26 e4       ROL 0x00e4
+F1E9  0a          ASL A
+F1EA  26 e4       ROL 0x00e4
+F1EC  85 e3       STA EnemyGfxPtr
+F1EE  a5 e3       LDA EnemyGfxPtr
+F1F0  18          CLC
+F1F1  65 e0       ADC EnemyType
+F1F3  85 e3       STA EnemyGfxPtr
+F1F5  a5 e4       LDA 0x00e4
+F1F7  69 00       ADC #0x0
+F1F9  85 e4       STA 0x00e4
+F1FB  a5 e3       LDA EnemyGfxPtr
+F1FD  18          CLC
+F1FE  69 82       ADC #0x82
+F200  85 e3       STA EnemyGfxPtr
+F202  a5 e4       LDA 0x00e4
+F204  69 f7       ADC #0xf7
+F206  85 e4       STA 0x00e4
+F208  a0 08       LDY #0x8
+F20A  b1 e3       LDA (EnemyGfxPtr),Y
+F20C  85 e2       STA EnemyColor
+F20E  60          RTS
+F20F  a9 00       LDA #0x0
+F211  a2 07       LDX #0x7
+F213  95 87       STA HudPF0,X
+F215  95 8f       STA HudLPF1,X
+F217  95 97       STA HudRPF1,X
+F219  95 9f       STA HudColorRows,X
+F21B  ca          DEX
+F21C  10 f5       BPL PrepareHud_ClearHud
+F21E  a5 81       LDA ScoreHi
+F220  29 0f       AND #0xf
+F222  aa          TAX
+F223  bd 38 f7    LDA Times6,X
+F226  85 85       STA HundredsOff
+F228  a5 80       LDA Score
+F22A  4a          LSR A
+F22B  4a          LSR A
+F22C  4a          LSR A
+F22D  4a          LSR A
+F22E  aa          TAX
+F22F  bd 38 f7    LDA Times6,X
+F232  85 83       STA TensOff
+F234  a5 80       LDA Score
+F236  29 0f       AND #0xf
+F238  aa          TAX
+F239  bd 38 f7    LDA Times6,X
+F23C  85 84       STA OnesOff
+F23E  a5 83       LDA TensOff
+F240  18          CLC
+F241  69 05       ADC #0x5
+F243  a8          TAY
+F244  b9 fc f6    LDA Digits,Y
+F247  85 86       STA DigitColor
+F249  a2 00       LDX #0x0
+F24B  a4 85       LDY HundredsOff
+F24D  b9 fc f6    LDA Digits,Y
+F250  a8          TAY
+F251  b9 42 f7    LDA Rev4,Y
+F254  0a          ASL A
+F255  0a          ASL A
+F256  0a          ASL A
+F257  0a          ASL A
+F258  95 89       STA 0x89,X
+F25A  a4 83       LDY TensOff
+F25C  b9 fc f6    LDA Digits,Y
+F25F  0a          ASL A
+F260  0a          ASL A
+F261  0a          ASL A
+F262  0a          ASL A
+F263  85 e9       STA Temp
+F265  a4 84       LDY OnesOff
+F267  b9 fc f6    LDA Digits,Y
+F26A  05 e9       ORA Temp
+F26C  95 91       STA 0x91,X
+F26E  a5 82       LDA Lives
+F270  0a          ASL A
+F271  a8          TAY
+F272  b9 52 f7    LDA LivesBars,Y
+F275  95 99       STA 0x99,X
+F277  c8          INY
+F278  b9 52 f7    LDA LivesBars,Y
+F27B  a5 86       LDA DigitColor
+F27D  95 a1       STA 0xa1,X
+F27F  e6 85       INC HundredsOff
+F281  e6 83       INC TensOff
+F283  e6 84       INC OnesOff
+F285  e8          INX
+F286  e0 05       CPX #0x5
+F288  d0 c1       BNE PrepareHud_HudRow
+F28A  60          RTS
+F28B  85 02       STA WSYNC
+F28D  38          SEC
+F28E  e9 0f       SBC #0xf
+F290  b0 fc       BCS SetObjectXPos_Div15
+F292  ea          NOP
+F293  ea          NOP
+F294  ea          NOP
+F295  ea          NOP
+F296  ea          NOP
+F297  ea          NOP
+F298  99 10 00    STA RESP0,Y
+F29B  49 07       EOR #0x7
+F29D  0a          ASL A
+F29E  0a          ASL A
+F29F  0a          ASL A
+F2A0  0a          ASL A
+F2A1  99 20 00    STA HMP0,Y
+F2A4  60          RTS
+F2A5  00          .byte
+F2A6  00          .byte
+F2A7  00          .byte
+F2A8  00          .byte
+F2A9  00          .byte
+F2AA  00          .byte
+F2AB  00          .byte
+F2AC  00          .byte
+F2AD  00          .byte
+F2AE  00          .byte
+F2AF  00          .byte
+F2B0  00          .byte
+F2B1  00          .byte
+F2B2  00          .byte
+F2B3  00          .byte
+F2B4  00          .byte
+F2B5  00          .byte
+F2B6  00          .byte
+F2B7  00          .byte
+F2B8  00          .byte
+F2B9  00          .byte
+F2BA  00          .byte
+F2BB  00          .byte
+F2BC  00          .byte
+F2BD  00          .byte
+F2BE  00          .byte
+F2BF  00          .byte
+F2C0  00          .byte
+F2C1  00          .byte
+F2C2  00          .byte
+F2C3  00          .byte
+F2C4  00          .byte
+F2C5  00          .byte
+F2C6  00          .byte
+F2C7  00          .byte
+F2C8  00          .byte
+F2C9  00          .byte
+F2CA  00          .byte
+F2CB  00          .byte
+F2CC  00          .byte
+F2CD  00          .byte
+F2CE  00          .byte
+F2CF  00          .byte
+F2D0  00          .byte
+F2D1  00          .byte
+F2D2  00          .byte
+F2D3  00          .byte
+F2D4  00          .byte
+F2D5  00          .byte
+F2D6  00          .byte
+F2D7  00          .byte
+F2D8  00          .byte
+F2D9  00          .byte
+F2DA  00          .byte
+F2DB  00          .byte
+F2DC  00          .byte
+F2DD  00          .byte
+F2DE  00          .byte
+F2DF  00          .byte
+F2E0  00          .byte
+F2E1  00          .byte
+F2E2  00          .byte
+F2E3  00          .byte
+F2E4  00          .byte
+F2E5  00          .byte
+F2E6  00          .byte
+F2E7  00          .byte
+F2E8  00          .byte
+F2E9  00          .byte
+F2EA  00          .byte
+F2EB  00          .byte
+F2EC  00          .byte
+F2ED  00          .byte
+F2EE  00          .byte
+F2EF  00          .byte
+F2F0  00          .byte
+F2F1  00          .byte
+F2F2  00          .byte
+F2F3  00          .byte
+F2F4  00          .byte
+F2F5  00          .byte
+F2F6  00          .byte
+F2F7  00          .byte
+F2F8  00          .byte
+F2F9  00          .byte
+F2FA  00          .byte
+F2FB  00          .byte
+F2FC  00          .byte
+F2FD  00          .byte
+F2FE  00          .byte
+F2FF  00          .byte
+F300  a5 ee       LDA BackgroundColor
+F302  85 09       STA COLUBK
+F304  a9 01       LDA #0x1
+F306  85 0a       STA CTRLPF
+F308  a2 00       LDX #0x0
+F30A  b5 9f       LDA HudColorRows,X
+F30C  85 08       STA COLUPF
+F30E  20 e5 f3    JSR DrawHudLine
+F311  20 e5 f3    JSR DrawHudLine
+F314  e8          INX
+F315  e0 08       CPX #0x8
+F317  d0 f1       BNE VisibleFrame_HudLoop
+F319  a2 00       LDX #0x0
+F31B  20 e5 f3    JSR DrawHudLine
+F31E  20 e5 f3    JSR DrawHudLine
+F321  20 e5 f3    JSR DrawHudLine
+F324  20 e5 f3    JSR DrawHudLine
+F327  a9 00       LDA #0x0
+F329  85 0a       STA CTRLPF
+F32B  85 0d       STA PF0
+F32D  85 0e       STA PF1
+F32F  85 0f       STA PF2
+F331  a5 c7       LDA BandCPF
+F333  85 08       STA COLUPF
+F335  a5 d4       LDA PlayerColor
+F337  85 06       STA COLUP0
+F339  a5 e2       LDA EnemyColor
+F33B  85 07       STA COLUP1
+F33D  a9 00       LDA #0x0
+F33F  85 a7       STA Row
+F341  85 a8       STA BandIndex
+F343  85 a9       STA WriteBand
+F345  a5 af       LDA BandLen
+F347  85 ae       STA RowsToBand
+F349  85 d1       STA CurENAM0
+F34B  85 d2       STA CurENAM1
+F34D  a5 a9       LDA WriteBand
+F34F  f0 19       BEQ VisibleFrame_NoBand
+F351  a6 ab       LDX NextPF1
+F353  a4 ac       LDY NextPF2
+F355  a5 ad       LDA NextCPF
+F357  85 02       STA WSYNC
+F359  85 08       STA COLUPF
+F35B  a5 aa       LDA NextPF0
+F35D  85 0d       STA PF0
+F35F  86 0e       STX PF1
+F361  84 0f       STY PF2
+F363  a9 00       LDA #0x0
+F365  85 a9       STA WriteBand
+F367  4c 6c f3    JMP VisibleFrame_BandDone
+F36A  85 02       STA WSYNC
+F36C  a9 00       LDA #0x0
+F36E  85 cf       STA CurGRP0
+F370  85 d0       STA CurGRP1
+F372  a5 a7       LDA Row
+F374  38          SEC
+F375  e9 42       SBC #0x42
+F377  c9 08       CMP #0x8
+F379  b0 05       BCS VisibleFrame_NoPlayer
+F37B  a8          TAY
+F37C  b1 d5       LDA (PlayerGfxPtr),Y
+F37E  85 cf       STA CurGRP0
+F380  a5 a7       LDA Row
+F382  38          SEC
+F383  e5 dc       SBC EnemyY
+F385  c9 08       CMP #0x8
+F387  b0 05       BCS VisibleFrame_NoEnemy
+F389  a8          TAY
+F38A  b1 e3       LDA (EnemyGfxPtr),Y
+F38C  85 d0       STA CurGRP1
+F38E  e6 a7       INC Row
+F390  c6 ae       DEC RowsToBand
+F392  d0 1d       BNE VisibleFrame_NoBandChange
+F394  a6 a8       LDX BandIndex
+F396  e8          INX
+F397  86 a8       STX BandIndex
+F399  b5 af       LDA BandLen,X
+F39B  85 ae       STA RowsToBand
+F39D  b5 bb       LDA BandPF1,X
+F39F  85 ab       STA NextPF1
+F3A1  b5 c1       LDA BandPF2,X
+F3A3  85 ac       STA NextPF2
+F3A5  b5 b5       LDA BandPF0,X
+F3A7  85 aa       STA NextPF0
+F3A9  b5 c7       LDA BandCPF,X
+F3AB  85 ad       STA NextCPF
+F3AD  a9 01       LDA #0x1
+F3AF  85 a9       STA WriteBand
+F3B1  a6 d1       LDX CurENAM0
+F3B3  a4 d2       LDY CurENAM1
+F3B5  85 02       STA WSYNC
+F3B7  86 1d       STX ENAM0
+F3B9  84 1e       STY ENAM1
+F3BB  a5 cf       LDA CurGRP0
+F3BD  85 1b       STA GRP0
+F3BF  a5 d0       LDA CurGRP1
+F3C1  85 1c       STA GRP1
+F3C3  a6 a7       LDX Row
+F3C5  a9 00       LDA #0x0
+F3C7  85 d1       STA CurENAM0
+F3C9  85 d2       STA CurENAM1
+F3CB  e4 da       CPX ShotY
+F3CD  d0 04       BNE VisibleFrame_NoShot
+F3CF  a9 02       LDA #0x2
+F3D1  85 d1       STA CurENAM0
+F3D3  e4 e7       CPX BombY
+F3D5  d0 04       BNE VisibleFrame_NoBomb
+F3D7  a9 02       LDA #0x2
+F3D9  85 d2       STA CurENAM1
+F3DB  a5 a7       LDA Row
+F3DD  c9 51       CMP #0x51
+F3DF  f0 03       BEQ VisibleFrame_PlayDone
+F3E1  4c 4d f3    JMP VisibleFrame_SpaceLoop
+F3E4  60          RTS
+F3E5  a9 00       LDA #0x0
+F3E7  85 02       STA WSYNC
+F3E9  85 0f       STA PF2
+F3EB  b5 87       LDA HudPF0,X
+F3ED  85 0d       STA PF0
+F3EF  b5 8f       LDA HudLPF1,X
+F3F1  85 0e       STA PF1
+F3F3  a0 02       LDY #0x2
+F3F5  88          DEY
+F3F6  d0 fd       BNE DrawHudLine_Delay
+F3F8  ea          NOP
+F3F9  ea          NOP
+F3FA  a9 00       LDA #0x0
+F3FC  85 0d       STA PF0
+F3FE  b5 97       LDA HudRPF1,X
+F400  85 0e       STA PF1
+F402  60          RTS
+F403  20 7f f4    JSR UpdateRandom
+F406  20 8f f4    JSR ReadInput
+F409  a5 eb       LDA GameState
+F40B  f0 04       BEQ UpdateGame_Playing
+F40D  20 ad f4    JSR GameOverInput
+F410  60          RTS
+F411  a5 d7       LDA JetExpl
+F413  f0 38       BEQ UpdateGame_NoPlayerExpl
+F415  c6 d7       DEC JetExpl
+F417  d0 34       BNE UpdateGame_NoPlayerExpl
+F419  a5 82       LDA Lives
+F41B  f0 0b       BEQ UpdateGame_GameOver
+F41D  a9 4c       LDA #0x4c
+F41F  85 d3       STA PlayerX
+F421  a9 1e       LDA #0x1e
+F423  85 d8       STA Respawn
+F425  4c 4d f4    JMP UpdateGame_NoPlayerExpl
+F428  a9 01       LDA #0x1
+F42A  85 eb       STA GameState
+F42C  85 ec       STA ReleaseLock
+F42E  a9 3c       LDA #0x3c
+F430  85 ef       STA GameOverTimer
+F432  a9 00       LDA #0x0
+F434  85 19       STA AUDV0
+F436  85 1a       STA AUDV1
+F438  85 f1       STA SoundTimer
+F43A  85 f2       STA SoundTimer1
+F43C  85 f3       STA EnemyExpl1
+F43E  85 de       STA EnemyCount
+F440  85 e5       STA EnemyExpl
+F442  85 d7       STA JetExpl
+F444  a9 ff       LDA #0xff
+F446  85 dc       STA EnemyY
+F448  85 e7       STA BombY
+F44A  85 da       STA ShotY
+F44C  60          RTS
+F44D  a5 e5       LDA EnemyExpl
+F44F  f0 11       BEQ UpdateGame_NoEnemyExpl
+F451  c6 e5       DEC EnemyExpl
+F453  d0 0d       BNE UpdateGame_NoEnemyExpl
+F455  a5 de       LDA EnemyCount
+F457  d0 06       BNE UpdateGame_SpawnNext
+F459  20 cc f4    JSR SpawnWave
+F45C  4c 62 f4    JMP UpdateGame_NoEnemyExpl
+F45F  20 d4 f4    JSR SpawnEnemy
+F462  a5 d8       LDA Respawn
+F464  f0 02       BEQ UpdateGame_NoRespawn
+F466  c6 d8       DEC Respawn
+F468  a5 d7       LDA JetExpl
+F46A  d0 06       BNE UpdateGame_SkipPlayer
+F46C  20 20 f5    JSR UpdatePlayer
+F46F  20 3d f5    JSR UpdateFire
+F472  20 69 f5    JSR UpdateShot
+F475  20 ed f5    JSR UpdateBomb
+F478  20 4c f6    JSR UpdateEnemies
+F47B  20 ca f6    JSR UpdateSound
+F47E  60          RTS
+F47F  a5 ea       LDA Random
+F481  0a          ASL A
+F482  45 ea       EOR Random
+F484  0a          ASL A
+F485  45 ea       EOR Random
+F487  0a          ASL A
+F488  0a          ASL A
+F489  45 ea       EOR Random
+F48B  0a          ASL A
+F48C  26 ea       ROL Random
+F48E  60          RTS
+F48F  ad 80 02    LDA SWCHA
+F492  85 e9       STA Temp
+F494  0a          ASL A
+F495  0a          ASL A
+F496  0a          ASL A
+F497  0a          ASL A
+F498  25 e9       AND Temp
+F49A  85 f0       STA Input
+F49C  a9 00       LDA #0x0
+F49E  24 0c       BIT INPT4
+F4A0  10 04       BPL ReadInput_Fire
+F4A2  24 0d       BIT INPT5
+F4A4  30 02       BMI ReadInput_NoFire
+F4A6  a9 08       LDA #0x8
+F4A8  05 f0       ORA Input
+F4AA  85 f0       STA Input
+F4AC  60          RTS
+F4AD  a5 ef       LDA GameOverTimer
+F4AF  f0 08       BEQ GameOverInput_CheckFire
+F4B1  c6 ef       DEC GameOverTimer
+F4B3  d0 04       BNE GameOverInput_CheckFire
+F4B5  a9 00       LDA #0x0
+F4B7  85 ec       STA ReleaseLock
+F4B9  a5 f0       LDA Input
+F4BB  29 08       AND #0x8
+F4BD  d0 05       BNE GameOverInput_Held
+F4BF  a9 00       LDA #0x0
+F4C1  85 ec       STA ReleaseLock
+F4C3  60          RTS
+F4C4  a5 ec       LDA ReleaseLock
+F4C6  d0 03       BNE GameOverInput_Done
+F4C8  20 1e f0    JSR Initialize
+F4CB  60          RTS
+F4CC  a9 03       LDA #0x3
+F4CE  85 de       STA EnemyCount
+F4D0  20 d4 f4    JSR SpawnEnemy
+F4D3  60          RTS
+F4D4  a5 ea       LDA Random
+F4D6  29 70       AND #0x70
+F4D8  18          CLC
+F4D9  69 10       ADC #0x10
+F4DB  85 db       STA EnemyX
+F4DD  a5 ea       LDA Random
+F4DF  29 07       AND #0x7
+F4E1  18          CLC
+F4E2  69 08       ADC #0x8
+F4E4  85 dc       STA EnemyY
+F4E6  e6 e1       INC TypeCounter
+F4E8  a5 e1       LDA TypeCounter
+F4EA  18          CLC
+F4EB  65 ea       ADC Random
+F4ED  c9 54       CMP #0x54
+F4EF  90 0e       BCC SpawnEnemy_TypeDone
+F4F1  e9 54       SBC #0x54
+F4F3  c9 54       CMP #0x54
+F4F5  90 08       BCC SpawnEnemy_TypeDone
+F4F7  e9 54       SBC #0x54
+F4F9  c9 54       CMP #0x54
+F4FB  90 02       BCC SpawnEnemy_TypeDone
+F4FD  e9 54       SBC #0x54
+F4FF  85 e0       STA EnemyType
+F501  20 7f f4    JSR UpdateRandom
+F504  a5 ea       LDA Random
+F506  4a          LSR A
+F507  4a          LSR A
+F508  4a          LSR A
+F509  29 03       AND #0x3
+F50B  a8          TAY
+F50C  b9 7e f7    LDA EnemyDXTable,Y
+F50F  85 dd       STA EnemyDX
+F511  a9 00       LDA #0x0
+F513  85 df       STA EnemyMoveTimer
+F515  85 e5       STA EnemyExpl
+F517  a9 ff       LDA #0xff
+F519  85 e7       STA BombY
+F51B  a9 3c       LDA #0x3c
+F51D  85 e8       STA BombTimer
+F51F  60          RTS
+F520  a5 f0       LDA Input
+F522  29 40       AND #0x40
+F524  d0 08       BNE UpdatePlayer_Right
+F526  a5 d3       LDA PlayerX
+F528  c9 01       CMP #0x1
+F52A  90 02       BCC UpdatePlayer_Right
+F52C  c6 d3       DEC PlayerX
+F52E  a5 f0       LDA Input
+F530  29 80       AND #0x80
+F532  d0 08       BNE UpdatePlayer_Done
+F534  a5 d3       LDA PlayerX
+F536  c9 98       CMP #0x98
+F538  b0 02       BCS UpdatePlayer_Done
+F53A  e6 d3       INC PlayerX
+F53C  60          RTS
+F53D  a5 f0       LDA Input
+F53F  29 08       AND #0x8
+F541  f0 14       BEQ UpdateFire_Done
+F543  a5 da       LDA ShotY
+F545  c9 ff       CMP #0xff
+F547  d0 0e       BNE UpdateFire_Done
+F549  a5 d3       LDA PlayerX
+F54B  18          CLC
+F54C  69 03       ADC #0x3
+F54E  85 d9       STA ShotX
+F550  a9 41       LDA #0x41
+F552  85 da       STA ShotY
+F554  20 58 f5    JSR PlayPlayerShotSound
+F557  60          RTS
+F558  a9 0c       LDA #0xc
+F55A  85 15       STA AUDC0
+F55C  a9 05       LDA #0x5
+F55E  85 17       STA AUDF0
+F560  a9 0a       LDA #0xa
+F562  85 19       STA AUDV0
+F564  a9 06       LDA #0x6
+F566  85 f1       STA SoundTimer
+F568  60          RTS
+F569  a5 da       LDA ShotY
+F56B  c9 ff       CMP #0xff
+F56D  f0 1a       BEQ UpdateShot_Done
+F56F  c9 00       CMP #0x0
+F571  f0 12       BEQ UpdateShot_HideTop
+F573  c9 03       CMP #0x3
+F575  90 09       BCC UpdateShot_SetTop
+F577  38          SEC
+F578  e9 03       SBC #0x3
+F57A  85 da       STA ShotY
+F57C  20 8a f5    JSR CheckEnemyHit
+F57F  60          RTS
+F580  a9 00       LDA #0x0
+F582  85 da       STA ShotY
+F584  60          RTS
+F585  a9 ff       LDA #0xff
+F587  85 da       STA ShotY
+F589  60          RTS
+F58A  a5 de       LDA EnemyCount
+F58C  f0 46       BEQ CheckEnemyHit_No
+F58E  a5 e5       LDA EnemyExpl
+F590  d0 42       BNE CheckEnemyHit_No
+F592  a5 d9       LDA ShotX
+F594  38          SEC
+F595  e5 db       SBC EnemyX
+F597  b0 04       BCS CheckEnemyHit_Pos
+F599  49 ff       EOR #0xff
+F59B  69 01       ADC #0x1
+F59D  c9 0a       CMP #0xa
+F59F  b0 33       BCS CheckEnemyHit_No
+F5A1  a5 da       LDA ShotY
+F5A3  38          SEC
+F5A4  e5 dc       SBC EnemyY
+F5A6  c9 08       CMP #0x8
+F5A8  b0 2a       BCS CheckEnemyHit_No
+F5AA  a9 18       LDA #0x18
+F5AC  85 e5       STA EnemyExpl
+F5AE  a9 ff       LDA #0xff
+F5B0  85 da       STA ShotY
+F5B2  f8          SED
+F5B3  18          CLC
+F5B4  a5 80       LDA Score
+F5B6  69 01       ADC #0x1
+F5B8  85 80       STA Score
+F5BA  a5 81       LDA ScoreHi
+F5BC  69 00       ADC #0x0
+F5BE  85 81       STA ScoreHi
+F5C0  d8          CLD
+F5C1  a5 81       LDA ScoreHi
+F5C3  c9 10       CMP #0x10
+F5C5  90 06       BCC CheckEnemyHit_ScoreDone
+F5C7  a9 00       LDA #0x0
+F5C9  85 81       STA ScoreHi
+F5CB  85 80       STA Score
+F5CD  c6 de       DEC EnemyCount
+F5CF  20 d6 f5    JSR PlayEnemyExplSound
+F5D2  38          SEC
+F5D3  60          RTS
+F5D4  18          CLC
+F5D5  60          RTS
+F5D6  a9 08       LDA #0x8
+F5D8  85 16       STA AUDC1
+F5DA  a9 02       LDA #0x2
+F5DC  85 18       STA AUDF1
+F5DE  85 f4       STA Sound1Freq
+F5E0  a9 0c       LDA #0xc
+F5E2  85 1a       STA AUDV1
+F5E4  a9 0e       LDA #0xe
+F5E6  85 f2       STA SoundTimer1
+F5E8  a9 01       LDA #0x1
+F5EA  85 f3       STA EnemyExpl1
+F5EC  60          RTS
+F5ED  a5 e7       LDA BombY
+F5EF  c9 ff       CMP #0xff
+F5F1  f0 2f       BEQ UpdateBomb_Done
+F5F3  e6 e7       INC BombY
+F5F5  a5 e7       LDA BombY
+F5F7  c9 42       CMP #0x42
+F5F9  90 27       BCC UpdateBomb_Done
+F5FB  c9 4a       CMP #0x4a
+F5FD  b0 1b       BCS UpdateBomb_Ground
+F5FF  a5 d8       LDA Respawn
+F601  d0 1f       BNE UpdateBomb_Done
+F603  a5 d7       LDA JetExpl
+F605  d0 1b       BNE UpdateBomb_Done
+F607  a5 e6       LDA BombX
+F609  38          SEC
+F60A  e5 d3       SBC PlayerX
+F60C  b0 04       BCS UpdateBomb_XPos
+F60E  49 ff       EOR #0xff
+F610  69 01       ADC #0x1
+F612  c9 0a       CMP #0xa
+F614  b0 0c       BCS UpdateBomb_Done
+F616  20 23 f6    JSR HitPlayer
+F619  60          RTS
+F61A  c9 4b       CMP #0x4b
+F61C  90 04       BCC UpdateBomb_Done
+F61E  a9 ff       LDA #0xff
+F620  85 e7       STA BombY
+F622  60          RTS
+F623  a5 d7       LDA JetExpl
+F625  d0 13       BNE HitPlayer_Done
+F627  a5 d8       LDA Respawn
+F629  d0 0f       BNE HitPlayer_Done
+F62B  a9 18       LDA #0x18
+F62D  85 d7       STA JetExpl
+F62F  c6 82       DEC Lives
+F631  a9 ff       LDA #0xff
+F633  85 da       STA ShotY
+F635  85 e7       STA BombY
+F637  20 3b f6    JSR PlayPlayerExplSound
+F63A  60          RTS
+F63B  a9 08       LDA #0x8
+F63D  85 15       STA AUDC0
+F63F  a9 18       LDA #0x18
+F641  85 17       STA AUDF0
+F643  a9 0c       LDA #0xc
+F645  85 19       STA AUDV0
+F647  a9 12       LDA #0x12
+F649  85 f1       STA SoundTimer
+F64B  60          RTS
+F64C  a5 e5       LDA EnemyExpl
+F64E  d0 64       BNE UpdateEnemies_Done
+F650  a5 dc       LDA EnemyY
+F652  c9 ff       CMP #0xff
+F654  f0 5e       BEQ UpdateEnemies_Done
+F656  e6 df       INC EnemyMoveTimer
+F658  a5 df       LDA EnemyMoveTimer
+F65A  29 03       AND #0x3
+F65C  d0 34       BNE UpdateEnemies_Bomb
+F65E  a5 db       LDA EnemyX
+F660  18          CLC
+F661  65 dd       ADC EnemyDX
+F663  c9 00       CMP #0x0
+F665  90 09       BCC UpdateEnemies_Bounce
+F667  c9 99       CMP #0x99
+F669  b0 05       BCS UpdateEnemies_Bounce
+F66B  85 db       STA EnemyX
+F66D  4c 79 f6    JMP UpdateEnemies_MoveY
+F670  a5 dd       LDA EnemyDX
+F672  49 ff       EOR #0xff
+F674  18          CLC
+F675  69 01       ADC #0x1
+F677  85 dd       STA EnemyDX
+F679  e6 dc       INC EnemyY
+F67B  a5 dc       LDA EnemyY
+F67D  18          CLC
+F67E  69 08       ADC #0x8
+F680  c9 4b       CMP #0x4b
+F682  90 0e       BCC UpdateEnemies_Bomb
+F684  a9 18       LDA #0x18
+F686  85 e5       STA EnemyExpl
+F688  a9 ff       LDA #0xff
+F68A  85 e7       STA BombY
+F68C  c6 de       DEC EnemyCount
+F68E  20 d6 f5    JSR PlayEnemyExplSound
+F691  60          RTS
+F692  a5 e8       LDA BombTimer
+F694  f0 03       BEQ UpdateEnemies_DropBomb
+F696  c6 e8       DEC BombTimer
+F698  60          RTS
+F699  a5 e7       LDA BombY
+F69B  c9 ff       CMP #0xff
+F69D  d0 11       BNE UpdateEnemies_ResetBombTimer
+F69F  a5 db       LDA EnemyX
+F6A1  18          CLC
+F6A2  69 03       ADC #0x3
+F6A4  85 e6       STA BombX
+F6A6  a5 dc       LDA EnemyY
+F6A8  18          CLC
+F6A9  69 08       ADC #0x8
+F6AB  85 e7       STA BombY
+F6AD  20 b5 f6    JSR PlayEnemyShotSound
+F6B0  a9 3c       LDA #0x3c
+F6B2  85 e8       STA BombTimer
+F6B4  60          RTS
+F6B5  a9 04       LDA #0x4
+F6B7  85 16       STA AUDC1
+F6B9  a9 12       LDA #0x12
+F6BB  85 18       STA AUDF1
+F6BD  a9 08       LDA #0x8
+F6BF  85 1a       STA AUDV1
+F6C1  a9 08       LDA #0x8
+F6C3  85 f2       STA SoundTimer1
+F6C5  a9 00       LDA #0x0
+F6C7  85 f3       STA EnemyExpl1
+F6C9  60          RTS
+F6CA  a5 f1       LDA SoundTimer
+F6CC  f0 08       BEQ UpdateSound_NoPlayer
+F6CE  c6 f1       DEC SoundTimer
+F6D0  d0 04       BNE UpdateSound_NoPlayer
+F6D2  a9 00       LDA #0x0
+F6D4  85 19       STA AUDV0
+F6D6  a5 f2       LDA SoundTimer1
+F6D8  f0 21       BEQ UpdateSound_Done
+F6DA  c6 f2       DEC SoundTimer1
+F6DC  a5 f3       LDA EnemyExpl1
+F6DE  f0 13       BEQ UpdateSound_NoEnemyExpl
+F6E0  e6 f4       INC Sound1Freq
+F6E2  a5 f4       LDA Sound1Freq
+F6E4  85 18       STA AUDF1
+F6E6  a5 f2       LDA SoundTimer1
+F6E8  85 1a       STA AUDV1
+F6EA  d0 0f       BNE UpdateSound_Done
+F6EC  a9 00       LDA #0x0
+F6EE  85 1a       STA AUDV1
+F6F0  85 f3       STA EnemyExpl1
+F6F2  60          RTS
+F6F3  a5 f2       LDA SoundTimer1
+F6F5  d0 04       BNE UpdateSound_Done
+F6F7  a9 00       LDA #0x0
+F6F9  85 1a       STA AUDV1
+F6FB  60          RTS
